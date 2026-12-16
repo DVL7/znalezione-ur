@@ -9,3 +9,4 @@ pydantic-settings==2.16.4
 argon2-cffi==25.1.0
 Flask-Limiter==4.1.1
 PyOTP==2.12.4
+flask-openapi3-swagger==5.31.0
