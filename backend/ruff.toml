@@ -1,0 +1,7 @@
+# Wspólne ustawienia Ruffa (lint i format) dla backendu.
+target-version = "py311"
+line-length = 88
+
+[lint]
+# E/F: błędy, I: kolejność importów, B: typowe pułapki, UP: nowsza składnia.
+select = ["E", "F", "I", "B", "UP"]
