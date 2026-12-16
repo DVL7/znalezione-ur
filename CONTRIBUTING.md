@@ -9,6 +9,13 @@ pip install -r backend/requirements-dev.txt
 cp .env.example .env
 ```
 
+W `.env` uzupełnij `SECRET_KEY` i `JWT_SECRET_KEY` losowymi ciągami. Każdy generujesz osobno tą komendą (przy aktywnym venv działa tak samo na macOS, Linuksie i Windowsie):
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+# python3 (macOS, Linux) albo py (Windows)
+```
+
 Komendy backendu (`flask`, `pytest`, `alembic`, `ruff`) uruchamiamy z katalogu `backend/`.
 
 ## Gałęzie
