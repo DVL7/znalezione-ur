@@ -1,5 +1,3 @@
-"""Zasoby zalogowanego użytkownika: profil, TOTP, zgłoszenia zgub, roszczenia."""
-
 from flask_openapi3 import APIBlueprint, Tag
 
 from app.api import JWT_SECURITY

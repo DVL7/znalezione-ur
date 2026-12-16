@@ -1,5 +1,3 @@
-"""Helper SFWP na tabeli istniejącej tylko w teście (nie trafia do modelu aplikacji)."""
-
 import pytest
 from sqlalchemy import String, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -8,6 +6,7 @@ from app.errors import ValidationFailedError
 from app.listing import ListQuery, ilike_any, paginate
 
 
+# Osobna Base: tabela tylko na potrzeby testu, poza modelem aplikacji.
 class _SampleBase(DeclarativeBase):
     pass
 

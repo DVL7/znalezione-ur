@@ -1,5 +1,3 @@
-"""Endpointy publiczne (gość): ogłoszenia i słowniki. Tylko pola publiczne."""
-
 from flask_openapi3 import APIBlueprint, Tag
 
 bp = APIBlueprint(

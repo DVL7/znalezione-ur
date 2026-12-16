@@ -1,5 +1,3 @@
-"""Wspólny format błędów: {status, message, errors} z polskimi komunikatami."""
-
 from datetime import date
 from typing import Literal
 

@@ -1,5 +1,3 @@
-"""Stan aplikacji dla `GET /api/health` (i później healthchecku w Dockerze)."""
-
 import logging
 
 from sqlalchemy import text

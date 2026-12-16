@@ -1,5 +1,3 @@
-"""Panel pracownika: znaleziska, zdjęcia, pytania, roszczenia, wydania."""
-
 from flask_openapi3 import APIBlueprint, Tag
 
 from app.api import JWT_SECURITY

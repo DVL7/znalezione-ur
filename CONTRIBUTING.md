@@ -29,7 +29,38 @@ Do testów potrzebna jest osobna baza z `TEST_DATABASE_URL` (testy czyszczą jej
 | `app/schemas/` | Schematy Pydantic: wejście i osobne wyjście dla każdej roli. |
 | `app/models/` | Modele SQLAlchemy (`app.db.Base`); nowy moduł importujemy w `app/models/__init__.py`. |
 | `app/errors.py` | Wspólny format błędów `{status, message, errors}`. Serwis zgłasza np. `raise ConflictError("...")`. |
-| `app/listing.py` | SFWP dla list: `ListQuery`, `Page`, `paginate()` (przykład użycia w opisie modułu). |
+| `app/listing.py` | SFWP dla list: `ListQuery`, `Page`, `paginate()` (przykład niżej). |
+
+Lista z SFWP (`?q=&sort=&order=&page=&per_page=` i filtry zasobu):
+
+```python
+# schemas
+class PointQuery(ListQuery):
+    sort: Literal["name", "building"] | None = None
+    building: str | None = None
+
+class PointPage(Page[PointOut]):
+    pass
+
+# services
+def list_points(session, query):
+    stmt = select(PickupPoint)
+    if query.building:
+        stmt = stmt.where(PickupPoint.building == query.building)
+    return paginate(
+        session, stmt, query,
+        sort_fields={"name": PickupPoint.name, "building": PickupPoint.building},
+        default_sort="name",
+        tiebreaker=PickupPoint.id,
+        search=lambda q: ilike_any(q, PickupPoint.name, PickupPoint.building),
+    )
+
+# api
+@bp.get("/pickup-points", responses={200: PointPage})
+def get_points(query: PointQuery):
+    result = list_points(get_session(), query)
+    return PointPage.model_validate(result, from_attributes=True).model_dump()
+```
 
 Swagger: `flask run` i `http://localhost:5000/api/docs/swagger` (na macOS port 5000 zajmuje AirPlay, wtedy `flask run --port 5001`). Komunikaty dla użytkownika piszemy po polsku, także w walidatorach (`raise ValueError("...")`).
 

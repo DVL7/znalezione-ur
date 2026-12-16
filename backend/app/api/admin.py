@@ -1,5 +1,3 @@
-"""Panel administratora: użytkownicy, słowniki, ustawienia, audyt, raporty."""
-
 from flask_openapi3 import APIBlueprint, Tag
 
 from app.api import JWT_SECURITY

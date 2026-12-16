@@ -1,11 +1,3 @@
-"""Wspólne fixture'y testów.
-
-Baza testowa: ``TEST_DATABASE_URL`` z .env. Tabele są tworzone raz na sesję
-testów, a każdy test działa w transakcji wycofywanej na końcu, więc testy
-nie widzą swoich danych nawzajem. ``commit()`` w serwisach zapisuje tylko
-punkt kontrolny (savepoint) wewnątrz tej transakcji.
-"""
-
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
@@ -23,7 +15,7 @@ def settings(tmp_path_factory) -> Settings:
     if not base.test_database_url:
         pytest.exit("Brak TEST_DATABASE_URL w .env (wzór w .env.example).", 2)
     if make_url(base.test_database_url) == make_url(base.database_url):
-        # drop_all poniżej skasowałby dane z bazy roboczej.
+        # drop_all w fixture engine skasowałby bazę roboczą
         pytest.exit("TEST_DATABASE_URL musi wskazywać inną bazę niż DATABASE_URL.", 2)
     return base.model_copy(
         update={
@@ -54,7 +46,8 @@ def connection(engine):
 @pytest.fixture
 def app(settings, connection):
     app = create_app(settings)
-    # Sesje aplikacji pracują na połączeniu testu (patrz opis modułu).
+    # Każdy test działa w transakcji wycofywanej na końcu; commit() w serwisie
+    # zapisuje tylko savepoint, więc testy nie widzą swoich danych nawzajem.
     app.extensions["db_sessionmaker"] = sessionmaker(
         bind=connection,
         expire_on_commit=False,
@@ -71,6 +64,5 @@ def client(app):
 
 @pytest.fixture
 def db_session(app):
-    """Sesja do przygotowania danych i sprawdzania stanu bazy w teście."""
     with app.app_context():
         yield get_session()

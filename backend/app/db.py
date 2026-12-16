@@ -1,15 +1,8 @@
-"""Baza danych: model bazowy, silnik i sesja na czas jednego żądania.
-
-Modele dziedziczą po ``Base``. Endpoint pobiera sesję przez ``get_session()``
-i przekazuje ją do serwisu; serwis robi ``commit()`` po zmianach. Sesja jest
-zamykana na końcu żądania, a niezatwierdzone zmiany są wtedy wycofywane.
-"""
-
 from flask import Flask, current_app, g
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-# Stałe nazwy indeksów i ograniczeń, żeby migracje Alembica były powtarzalne.
+# Bez tego Alembic nie umie potem usunąć ograniczeń bez nazwy.
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
@@ -24,7 +17,6 @@ class Base(DeclarativeBase):
 
 
 def init_db(app: Flask, database_url: str) -> None:
-    # Silnik łączy się z bazą dopiero przy pierwszym zapytaniu.
     engine = create_engine(database_url, pool_pre_ping=True)
     app.extensions["db_engine"] = engine
     app.extensions["db_sessionmaker"] = sessionmaker(
@@ -34,7 +26,6 @@ def init_db(app: Flask, database_url: str) -> None:
 
 
 def get_session() -> Session:
-    """Sesja bieżącego żądania (jedna na żądanie, tworzona przy pierwszym użyciu)."""
     if "db_session" not in g:
         g.db_session = current_app.extensions["db_sessionmaker"]()
     return g.db_session
