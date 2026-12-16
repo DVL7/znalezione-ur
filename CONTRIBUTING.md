@@ -14,7 +14,8 @@ Komendy backendu (`flask`, `pytest`, `alembic`, `ruff`) uruchamiamy z katalogu `
 ## Gałęzie
 
 - `main` jest chroniony: zmiany tylko przez pull request z jedną recenzją.
-- Jedna gałąź na zadanie: `typ/tNN-krotki-opis`, np. `feat/t03-szkielet-backendu`, `fix/t12-walidacja-dat`.
+- Nazwa gałęzi: `typ/tNN-krotki-opis`, np. `feat/t03-szkielet-backendu`, `feat/t03-app-factory`.
+- Zadanie można zrobić jednym PR-em albo kilkoma mniejszymi (np. gdy inni potrzebują jednego punktu wcześniej).
 
 ## Commity
 
@@ -31,8 +32,10 @@ Format: `typ: opis` po angielsku, w trybie rozkazującym, np. `feat: add item se
 
 ## Pull requesty
 
-- Małe i dotyczące jednego zadania.
-- W opisie `Closes #NN`, żeby issue zamknęło się po scaleniu.
+- W opisie numer issue zadania:
+  - `Refs #NN`, gdy PR robi część zadania; po scaleniu odhacz punkty w issue,
+  - `Closes #NN`, gdy PR kończy zadanie; po scaleniu issue zamknie się samo.
+- Dłuższą pracę można od początku pokazywać jako Draft PR.
 - Przed recenzją: `ruff check`, `ruff format` i `pytest` przechodzą lokalnie.
 - Scalanie przez *Squash and merge*, po scaleniu gałąź jest usuwana.
 
