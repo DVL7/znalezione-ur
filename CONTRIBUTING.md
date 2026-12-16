@@ -18,6 +18,21 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Komendy backendu (`flask`, `pytest`, `alembic`, `ruff`) uruchamiamy z katalogu `backend/`.
 
+Do testów potrzebna jest osobna baza z `TEST_DATABASE_URL` (testy czyszczą jej tabele). Zależności przypinamy dokładnie (`==`), żeby wszędzie działały te same wersje.
+
+## Struktura backendu
+
+| Gdzie | Co |
+| --- | --- |
+| `app/api/` | Endpointy (blueprinty `system`, `public`, `auth`, `me`, `staff`, `admin`). Endpoint przyjmuje dane, woła serwis i zwraca schemat. |
+| `app/services/` | Logika biznesowa. Serwis dostaje sesję (`get_session()` z endpointu) i robi `commit()` po zmianach. |
+| `app/schemas/` | Schematy Pydantic: wejście i osobne wyjście dla każdej roli. |
+| `app/models/` | Modele SQLAlchemy (`app.db.Base`); nowy moduł importujemy w `app/models/__init__.py`. |
+| `app/errors.py` | Wspólny format błędów `{status, message, errors}`. Serwis zgłasza np. `raise ConflictError("...")`. |
+| `app/listing.py` | SFWP dla list: `ListQuery`, `Page`, `paginate()` (przykład użycia w opisie modułu). |
+
+Swagger: `flask run` i `http://localhost:5000/api/docs/swagger` (na macOS port 5000 zajmuje AirPlay, wtedy `flask run --port 5001`). Komunikaty dla użytkownika piszemy po polsku, także w walidatorach (`raise ValueError("...")`).
+
 ## Gałęzie
 
 - `main` jest chroniony: zmiany tylko przez pull request z jedną recenzją.
