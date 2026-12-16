@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # .env leży w roocie
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
+
 # Ustawienia aplikacji.
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
