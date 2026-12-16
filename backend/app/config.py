@@ -21,10 +21,13 @@ class Settings(BaseSettings):
     secret_key: SecretStr = Field(min_length=32)
     jwt_secret_key: SecretStr = Field(min_length=32)
 
-    # Front i pliki
+    # Osobna baza dla pytest; conftest.py odmówi pracy, gdy to ta sama baza.
+    test_database_url: str | None = None
+
+    # Front i pliki. max_upload_mb to limit jednego zdjęcia w serwisie plików.
     frontend_url: str = "http://localhost:5173"
     upload_dir: Path = Path("uploads")
-    max_upload_mb: int = 10
+    max_upload_mb: int = Field(default=5, ge=1)
 
     # Poczta (lokalnie Mailpit)
     mail_server: str = "localhost"

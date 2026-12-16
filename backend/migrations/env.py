@@ -3,6 +3,10 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.models  # noqa: F401  (rejestruje wszystkie modele w Base.metadata)
+from app.config import get_settings
+from app.db import Base
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -12,11 +16,12 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+# Adres bazy bierzemy z .env (ustawienia aplikacji), a nie z alembic.ini.
+# "%" trzeba podwoić, bo ConfigParser traktuje go jako interpolację.
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
+
+# Metadane modeli dla `alembic revision --autogenerate`.
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
