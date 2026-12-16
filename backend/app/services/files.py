@@ -43,6 +43,10 @@ FORMATS = {
 }
 MIME_BY_EXT = {ext: mime for ext, mime in FORMATS.values()}
 
+# Formaty zapisywane jak inny. MPO to JPEG z kilkoma klatkami (zdjęcia
+# z części telefonów); bierzemy pierwszą klatkę i zapisujemy ją jako JPEG.
+FORMAT_ALIASES = {"MPO": "JPEG"}
+
 _SAVE_OPTIONS = {
     "JPEG": {"quality": 88, "optimize": True},
     "PNG": {"optimize": True},
@@ -98,7 +102,7 @@ class FileService:
 
         data = self._read_limited(source)
         image, fmt = self._decode(data)
-        clean = self._strip(image)
+        clean = self._strip(image, fmt)
 
         out = io.BytesIO()
         clean.save(out, format=fmt, **_SAVE_OPTIONS[fmt])
@@ -150,7 +154,7 @@ class FileService:
         except (Image.DecompressionBombError, Image.DecompressionBombWarning):
             raise self._too_many_pixels() from None
 
-        fmt = image.format
+        fmt = FORMAT_ALIASES.get(image.format, image.format)
         if fmt not in FORMATS:
             raise bad_type
         if image.width * image.height > self.max_pixels:
@@ -168,9 +172,8 @@ class FileService:
         return FileValidationError("Obraz ma za dużą rozdzielczość.")
 
     @staticmethod
-    def _strip(image: Image.Image) -> Image.Image:
+    def _strip(image: Image.Image, fmt: str) -> Image.Image:
         """Zwraca nowy obraz z samymi pikselami, z poprawioną orientacją."""
-        fmt = image.format
         image = ImageOps.exif_transpose(image)
 
         if fmt == "JPEG":

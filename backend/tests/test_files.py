@@ -91,6 +91,31 @@ def test_webp_is_accepted_and_dimensions_are_recorded(service):
     assert stored.size_bytes == service.resolve(stored.path).stat().st_size
 
 
+def test_mpo_from_phone_is_saved_as_jpeg_first_frame(service):
+    first = Image.new("RGB", (40, 20), "red")
+    second = Image.new("RGB", (40, 20), "blue")
+    buf = io.BytesIO()
+    first.save(
+        buf,
+        format="MPO",
+        save_all=True,
+        append_images=[second],
+        exif=exif_with_gps(),
+    )
+    assert Image.open(io.BytesIO(buf.getvalue())).format == "MPO"
+
+    stored = service.save_image(buf.getvalue(), "items")
+
+    assert stored.path.endswith(".jpg")
+    assert stored.mime_type == "image/jpeg"
+    saved = open_saved(service, stored)
+    assert saved.format == "JPEG"
+    assert getattr(saved, "n_frames", 1) == 1
+    assert not saved.getexif()
+    red, _green, blue = saved.getpixel((20, 10))
+    assert red > 200 and blue < 60
+
+
 def test_accepts_stream(service):
     stored = service.save_image(io.BytesIO(make_image()), "items")
 
