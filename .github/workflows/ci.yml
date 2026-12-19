@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: pgvector/pgvector:1.0.0-pg19
+        env:
+          POSTGRES_USER: znalezione
+          POSTGRES_PASSWORD: znalezione
+          POSTGRES_DB: znalezione
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U znalezione"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://znalezione:znalezione@localhost:5432/znalezione
+      TEST_DATABASE_URL: postgresql+psycopg://znalezione:znalezione@localhost:5432/znalezione_test
+      # Wartości tylko na czas testów
+      SECRET_KEY: ci-only-secret-key-0123456789-0123456789
+      JWT_SECRET_KEY: ci-only-jwt-secret-key-0123456789-0123456789
+      PGPASSWORD: znalezione
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: Przygotowanie baz
+        run: |
+          psql -h localhost -U znalezione -d znalezione -c "CREATE DATABASE znalezione_test"
+          psql -h localhost -U znalezione -d znalezione -f ../db/init/01-extension.sql
+          psql -h localhost -U znalezione -d znalezione_test -f ../db/init/01-extension.sql
+      - run: pytest
+      - name: Migracje zgodne z modelami
+        run: |
+          alembic upgrade head
+          alembic check
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      # Kolejne kroki są pomijane, dopóki nie ma package.json
+      - uses: actions/setup-node@v7
+        if: hashFiles('frontend/package.json') != ''
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - if: hashFiles('frontend/package.json') != ''
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: znalezione
+      SECRET_KEY: ci-only-secret-key-0123456789-0123456789
+      JWT_SECRET_KEY: ci-only-jwt-secret-key-0123456789-0123456789
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Sprawdzenie przez nginx
+        run: |
+          curl -fsS http://localhost:8000/
+          curl -fsS http://localhost:8000/api/health
+          curl -fsS -o /dev/null http://localhost:8000/api/docs/openapi.json
+      - if: failure()
+        run: docker compose logs
