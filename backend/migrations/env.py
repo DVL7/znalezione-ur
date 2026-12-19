@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+from sqlalchemy.engine import make_url
 
 import app.models  # noqa: F401
 from app.config import get_settings
@@ -12,9 +13,19 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
+settings = get_settings()
+migration_url = settings.migration_database_url or settings.database_url
+
 # Adres bazy z .env, a nie z alembic.ini. % podwajamy, bo ConfigParser
 # traktuje go jako początek interpolacji.
-config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
+
+# Rola, którą łączy się aplikacja. None, gdy to ta sama rola co migracji:
+# wtedy migracje nie nadają uprawnień (app/db_roles.py).
+app_role = make_url(settings.database_url).username
+if app_role == make_url(migration_url).username:
+    app_role = None
+config.attributes.setdefault("app_role", app_role)
 
 target_metadata = Base.metadata
 
