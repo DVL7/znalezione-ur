@@ -32,7 +32,9 @@ npm-debug.log*
 
 uploads/
 *.gguf
-models/
+# Wagi modeli AI (nie katalog z modelami SQLAlchemy w backend/app/models)
+/models/
+ai-service/models/
 pgdata/
 *.log
 
