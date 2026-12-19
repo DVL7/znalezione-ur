@@ -12,6 +12,7 @@ python -m pip install -q -r backend\requirements.txt || goto :error
 
 cd backend
 alembic upgrade head || goto :error
+flask --app wsgi seed || goto :error
 echo Swagger: http://localhost:5001/api/docs/swagger
 flask --app wsgi run --port 5001
 exit /b

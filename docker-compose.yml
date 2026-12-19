@@ -7,6 +7,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-znalezione}
       POSTGRES_USER: ${POSTGRES_USER:-znalezione}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ustaw POSTGRES_PASSWORD w .env}
+      # Rolę aplikacji tworzy db/init/02-app-role.sh (tylko przy pustym wolumenie)
+      APP_DB_USER: ${APP_DB_USER:-znalezione_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Ustaw APP_DB_PASSWORD w .env}
     volumes:
       - pgdata:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro
@@ -19,7 +22,9 @@ services:
   api:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-znalezione}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-znalezione}
+      # Aplikacja: rola bez UPDATE/DELETE na audit_log. Migracje: właściciel tabel.
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-znalezione_app}:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-znalezione}
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-znalezione}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-znalezione}
       SECRET_KEY: ${SECRET_KEY:?Ustaw SECRET_KEY w .env}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Ustaw JWT_SECRET_KEY w .env}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
