@@ -17,7 +17,12 @@ class Base(DeclarativeBase):
 
 
 def init_db(app: Flask, database_url: str) -> None:
-    engine = create_engine(database_url, pool_pre_ping=True)
+    engine = create_engine(
+        database_url,
+        pool_pre_ping=True,
+        # Bez limitu /api/health wisi, gdy baza nie odpowiada
+        connect_args={"connect_timeout": 5},
+    )
     app.extensions["db_engine"] = engine
     app.extensions["db_sessionmaker"] = sessionmaker(
         bind=engine, expire_on_commit=False
