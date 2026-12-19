@@ -1,0 +1,50 @@
+name: znalezione-ur
+
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg19
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-znalezione}
+      POSTGRES_USER: ${POSTGRES_USER:-znalezione}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ustaw POSTGRES_PASSWORD w .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-znalezione}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-znalezione}
+      SECRET_KEY: ${SECRET_KEY:?Ustaw SECRET_KEY w .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Ustaw JWT_SECRET_KEY w .env}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+      FRONTEND_URL: http://localhost:8000
+      MAIL_SERVER: mailpit
+      MAIL_PORT: 1025
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  pgdata:
+  uploads:
