@@ -1,7 +1,9 @@
 from flask_openapi3 import Info, OpenAPI
 
 from app.api import register_blueprints
+from app.cli import register_cli
 from app.config import Settings, get_settings
+from app.cors import register_cors
 from app.db import init_db
 from app.errors import ErrorResponse, register_error_handlers, validation_error_callback
 from app.services.files import FileService
@@ -59,7 +61,9 @@ def create_app(settings: Settings | None = None) -> OpenAPI:
     )
 
     init_db(app, settings.database_url)
+    register_cors(app, settings.frontend_url)
     register_error_handlers(app)
     register_blueprints(app)
+    register_cli(app)
 
     return app

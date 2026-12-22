@@ -12,8 +12,6 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Adres bazy z .env, a nie z alembic.ini. % podwajamy, bo ConfigParser
-# traktuje go jako początek interpolacji.
 config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
