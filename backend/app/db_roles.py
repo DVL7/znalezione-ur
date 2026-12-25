@@ -5,11 +5,13 @@ i dostaje zwykłe GRANT-y: SELECT/INSERT/UPDATE/DELETE na tabelach, ale na
 ``audit_log`` tylko SELECT i INSERT, więc logu nie da się zmienić ani wyczyścić
 nawet z poziomu aplikacji (SPEC, sekcja 4).
 
-Funkcje wywołuje migracja. Gdy aplikacja i migracje używają tej samej roli
-(np. lokalnie bez MIGRATION_DATABASE_URL), migracja je pomija.
+Uprawnienia nadaje migrations/env.py po każdym ``alembic upgrade``, także gdy
+nie ma nowych migracji. Dzięki temu rolę aplikacji można dodać albo zmienić
+później. Gdy aplikacja i migracje używają tej samej roli (np. lokalnie bez
+MIGRATION_DATABASE_URL), ten krok jest pomijany.
 """
 
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, inspect, text
 
 APPEND_ONLY_TABLES = ("audit_log",)
 
@@ -42,6 +44,18 @@ def grant_app_role(conn: Connection, role: str) -> None:
         )
     for statement in statements:
         conn.execute(text(statement))
+
+
+def sync_app_role(conn: Connection, role: str) -> None:
+    """Nadaje uprawnienia, jeśli tabele istnieją (nie ma ich po downgrade base)."""
+    if not all(inspect(conn).has_table(table) for table in APPEND_ONLY_TABLES):
+        return
+    if not role_exists(conn, role):
+        raise RuntimeError(
+            f"Brak roli bazy {role!r} z DATABASE_URL. Utwórz ją albo usuń "
+            "MIGRATION_DATABASE_URL, żeby migracje i aplikacja używały jednej roli."
+        )
+    grant_app_role(conn, role)
 
 
 def revoke_app_role(conn: Connection, role: str) -> None:

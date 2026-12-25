@@ -659,8 +659,6 @@ def upgrade() -> None:
     )
     # ### end Alembic commands ###
 
-    _grant_app_role()
-
 
 def downgrade() -> None:
     app_role = context.config.attributes.get("app_role")
@@ -709,17 +707,3 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_audit_log_action"), table_name="audit_log")
     op.drop_table("audit_log")
     # ### end Alembic commands ###
-
-
-def _grant_app_role() -> None:
-    # Rola aplikacji: wszystko poza UPDATE/DELETE na audit_log (app/db_roles.py).
-    app_role = context.config.attributes.get("app_role")
-    if not app_role:
-        return
-    conn = op.get_bind()
-    if not db_roles.role_exists(conn, app_role):
-        raise RuntimeError(
-            f"Brak roli bazy {app_role!r} z DATABASE_URL. Utwórz ją albo usuń "
-            "MIGRATION_DATABASE_URL, żeby migracje i aplikacja używały jednej roli."
-        )
-    db_roles.grant_app_role(conn, app_role)

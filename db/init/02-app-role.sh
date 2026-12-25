@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rola, którą łączy się aplikacja. Tabele należą do POSTGRES_USER (migracje),
-# a uprawnienia tej roli nadaje migracja (backend/app/db_roles.py).
+# a uprawnienia tej roli nadaje alembic upgrade (backend/app/db_roles.py).
 set -eu
 
 psql -v ON_ERROR_STOP=1 \

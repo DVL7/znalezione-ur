@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 from sqlalchemy.engine import make_url
 
 import app.models  # noqa: F401
+from app import db_roles
 from app.config import get_settings
 from app.db import Base
 
@@ -21,7 +22,7 @@ migration_url = settings.migration_database_url or settings.database_url
 config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
 
 # Rola, którą łączy się aplikacja. None, gdy to ta sama rola co migracji:
-# wtedy migracje nie nadają uprawnień (app/db_roles.py).
+# wtedy nie nadajemy uprawnień (app/db_roles.py).
 app_role = make_url(settings.database_url).username
 if app_role == make_url(migration_url).username:
     app_role = None
@@ -51,6 +52,11 @@ def run_migrations_online() -> None:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
+            # destination_rev mają komendy zmieniające wersję (np. upgrade),
+            # a check, current i revision tylko czytają bazę.
+            role = config.attributes["app_role"]
+            if role and "destination_rev" in context.get_context().opts:
+                db_roles.sync_app_role(connection, role)
 
 
 if context.is_offline_mode():

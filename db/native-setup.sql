@@ -1,6 +1,6 @@
 -- psql -U postgres -f db/native-setup.sql
 CREATE ROLE znalezione LOGIN PASSWORD 'haslo';
--- Rola aplikacji; uprawnienia do tabel nadaje migracja
+-- Rola aplikacji; uprawnienia do tabel nadaje alembic upgrade
 CREATE ROLE znalezione_app LOGIN PASSWORD 'haslo';
 CREATE DATABASE znalezione OWNER znalezione;
 CREATE DATABASE znalezione_test OWNER znalezione;

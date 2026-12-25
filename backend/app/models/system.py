@@ -12,7 +12,7 @@ class AuditLog(Base):
     """Log tylko do dopisywania.
 
     Rola bazy aplikacji ma na tej tabeli wyłącznie SELECT i INSERT
-    (uprawnienia nadaje migracja, patrz migrations/grants.py).
+    (uprawnienia nadaje migrations/env.py, patrz app/db_roles.py).
     """
 
     __tablename__ = "audit_log"
