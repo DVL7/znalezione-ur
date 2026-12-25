@@ -1,12 +1,12 @@
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401  (rejestruje modele w Base.metadata)
 from app import create_app
 from app.config import Settings, get_settings
 from app.db import Base, get_session
+from tests.db_safety import same_database
 
 
 @pytest.fixture(scope="session")
@@ -14,9 +14,13 @@ def settings(tmp_path_factory) -> Settings:
     base = get_settings()
     if not base.test_database_url:
         pytest.exit("Brak TEST_DATABASE_URL w .env (wzór w .env.example).", 2)
-    if make_url(base.test_database_url) == make_url(base.database_url):
-        # drop_all w fixture engine skasowałby bazę roboczą
-        pytest.exit("TEST_DATABASE_URL musi wskazywać inną bazę niż DATABASE_URL.", 2)
+    for name in ("database_url", "migration_database_url"):
+        url = getattr(base, name)
+        if url and same_database(base.test_database_url, url):
+            # drop_all w fixture engine skasowałby bazę roboczą
+            pytest.exit(
+                f"TEST_DATABASE_URL musi wskazywać inną bazę niż {name.upper()}.", 2
+            )
     return base.model_copy(
         update={
             "database_url": base.test_database_url,

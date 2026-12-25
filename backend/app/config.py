@@ -15,7 +15,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Aplikacja łączy się rolą z ograniczonymi uprawnieniami (DATABASE_URL),
+    # a migracje rolą właściciela tabel (MIGRATION_DATABASE_URL). Bez
+    # MIGRATION_DATABASE_URL obie rzeczy idą przez DATABASE_URL.
     database_url: str
+    migration_database_url: str | None = None
     # SecretStr, żeby sekret nie trafił przypadkiem do logów
     secret_key: SecretStr = Field(min_length=32)
     jwt_secret_key: SecretStr = Field(min_length=32)

@@ -30,7 +30,9 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql+psycopg://znalezione:znalezione@localhost:5432/znalezione
+      # Jak w Dockerze: aplikacja rolą znalezione_app, migracje właścicielem tabel
+      DATABASE_URL: postgresql+psycopg://znalezione_app:znalezione_app@localhost:5432/znalezione
+      MIGRATION_DATABASE_URL: postgresql+psycopg://znalezione:znalezione@localhost:5432/znalezione
       TEST_DATABASE_URL: postgresql+psycopg://znalezione:znalezione@localhost:5432/znalezione_test
       # Wartości tylko na czas testów
       SECRET_KEY: ci-only-secret-key-0123456789-0123456789
@@ -49,6 +51,7 @@ jobs:
       - name: Przygotowanie baz
         run: |
           psql -h localhost -U znalezione -d znalezione -c "CREATE DATABASE znalezione_test"
+          psql -h localhost -U znalezione -d znalezione -c "CREATE ROLE znalezione_app LOGIN PASSWORD 'znalezione_app'"
           psql -h localhost -U znalezione -d znalezione -f ../db/init/01-extension.sql
           psql -h localhost -U znalezione -d znalezione_test -f ../db/init/01-extension.sql
       - run: pytest
@@ -56,6 +59,33 @@ jobs:
         run: |
           alembic upgrade head
           alembic check
+      - name: Seed (dwa razy, bez duplikatów)
+        run: |
+          flask --app wsgi seed
+          flask --app wsgi seed | grep "nic do dodania"
+          test "$(psql -h localhost -U znalezione -d znalezione -tAc "SELECT count(*) FROM users")" = 6
+      - name: Kolejny upgrade przywraca uprawnienia roli aplikacji
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U znalezione -d znalezione \
+            -c "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM znalezione_app"
+          alembic upgrade head
+          flask --app wsgi seed
+      - name: Rola aplikacji nie zmienia audit_log
+        env:
+          PGPASSWORD: znalezione_app
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U znalezione_app -d znalezione \
+            -c "INSERT INTO audit_log (action, entity) VALUES ('ci', 'test')"
+          for sql in "UPDATE audit_log SET action = 'x'" "DELETE FROM audit_log" "TRUNCATE audit_log"; do
+            if psql -v ON_ERROR_STOP=1 -h localhost -U znalezione_app -d znalezione -c "$sql" 2>err.txt; then
+              echo "Rola aplikacji wykonała: $sql"; exit 1
+            fi
+            grep -q "permission denied" err.txt
+          done
+      - name: Migracja w dół i z powrotem
+        run: |
+          alembic downgrade base
+          alembic upgrade head
 
   frontend:
     runs-on: ubuntu-latest
@@ -83,6 +113,7 @@ jobs:
     timeout-minutes: 15
     env:
       POSTGRES_PASSWORD: znalezione
+      APP_DB_PASSWORD: znalezione_app
       SECRET_KEY: ci-only-secret-key-0123456789-0123456789
       JWT_SECRET_KEY: ci-only-jwt-secret-key-0123456789-0123456789
     steps:
@@ -93,5 +124,9 @@ jobs:
           curl -fsS http://localhost:8000/
           curl -fsS http://localhost:8000/api/health
           curl -fsS -o /dev/null http://localhost:8000/api/docs/openapi.json
+      - name: Seed przy starcie
+        run: |
+          docker compose exec -T db psql -U znalezione -d znalezione -tAc \
+            "SELECT email FROM users WHERE role = 'admin'" | grep -q admin@znalezione.local
       - if: failure()
         run: docker compose logs
