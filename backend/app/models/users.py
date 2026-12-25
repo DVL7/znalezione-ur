@@ -24,7 +24,7 @@ class User(Base):
     # po /totp/confirm (do tego czasu secret jest "pending").
     totp_secret: Mapped[str | None] = mapped_column(sa.String(64))
     totp_enabled: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
-    # Punkt odbioru pracownika [do ustalenia w SPEC].
+    # Punkt odbioru pracownika.
     pickup_point_id: Mapped[int | None] = mapped_column(
         sa.ForeignKey("pickup_points.id", ondelete="SET NULL")
     )

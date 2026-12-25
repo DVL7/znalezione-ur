@@ -45,6 +45,15 @@ class Claim(Base):
     __table_args__ = (
         sa.CheckConstraint("attempt_no IN (1, 2)", name="attempt_no"),
         sa.UniqueConstraint("item_id", "user_id", "attempt_no"),
+        # Cel złożonego klucza obcego z handovers.
+        sa.UniqueConstraint("id", "item_id"),
+        # Przedmiot ma najwyżej jedno zaakceptowane roszczenie.
+        sa.Index(
+            "uq_claims_item_id_accepted",
+            "item_id",
+            unique=True,
+            postgresql_where=sa.text("status = 'accepted'"),
+        ),
     )
 
 
@@ -79,9 +88,7 @@ class Handover(Base):
         sa.ForeignKey("found_items.id", ondelete="RESTRICT"), unique=True
     )
     type: Mapped[HandoverType] = mapped_column(enum_column(HandoverType, "type"))
-    claim_id: Mapped[int | None] = mapped_column(
-        sa.ForeignKey("claims.id", ondelete="RESTRICT"), unique=True
-    )
+    claim_id: Mapped[int | None] = mapped_column(unique=True)
     handled_by: Mapped[int] = mapped_column(
         sa.ForeignKey("users.id", ondelete="RESTRICT")
     )
@@ -95,6 +102,12 @@ class Handover(Base):
     notes: Mapped[str | None] = mapped_column(sa.Text)
 
     __table_args__ = (
+        # Roszczenie musi dotyczyć wydawanego przedmiotu.
+        sa.ForeignKeyConstraint(
+            ["claim_id", "item_id"],
+            ["claims.id", "claims.item_id"],
+            ondelete="RESTRICT",
+        ),
         # Wydanie właścicielowi ma roszczenie, przekazanie staroście nie ma.
         sa.CheckConstraint(
             "(type = 'owner') = (claim_id IS NOT NULL)", name="claim_for_owner"

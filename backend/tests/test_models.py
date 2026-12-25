@@ -170,6 +170,49 @@ def test_owner_handover_needs_claim(db_session, make_item, student, staff):
     )
 
 
+def test_handover_claim_must_be_for_the_same_item(
+    db_session, make_item, student, staff
+):
+    claimed, other = make_item(), make_item("Inny portfel")
+    claim = Claim(
+        item_id=claimed.id,
+        user_id=student.id,
+        attempt_no=1,
+        status=ClaimStatus.ACCEPTED,
+    )
+    db_session.add(claim)
+    db_session.flush()
+
+    def handover(item):
+        return Handover(
+            item_id=item.id,
+            type=HandoverType.OWNER,
+            claim_id=claim.id,
+            handled_by=staff.id,
+            id_document_checked=True,
+        )
+
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.add(handover(other))
+    db_session.add(handover(claimed))
+    db_session.flush()
+
+
+def test_item_has_at_most_one_accepted_claim(db_session, make_item, student, staff):
+    item = make_item()
+
+    def claim(user, status):
+        return Claim(item_id=item.id, user_id=user.id, attempt_no=1, status=status)
+
+    db_session.add(claim(student, ClaimStatus.ACCEPTED))
+    db_session.flush()
+
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.add(claim(staff, ClaimStatus.ACCEPTED))
+    db_session.add(claim(staff, ClaimStatus.SUBMITTED))
+    db_session.flush()
+
+
 def test_item_can_be_handed_over_only_once(db_session, make_item, staff):
     item = make_item()
     db_session.add(

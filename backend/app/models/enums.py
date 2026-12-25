@@ -47,10 +47,15 @@ class HandoverType(StrEnum):
     STAROSTA = "starosta"
 
 
+ENUM_LENGTH = 32
+
+
 def enum_column(enum: type[StrEnum], name: str) -> sa.Enum:
     """Kolumna VARCHAR z CHECK zamiast typu ENUM w PostgreSQL.
 
-    Nowa wartość to wtedy zmiana CHECK w migracji, bez ALTER TYPE.
+    Nowa wartość to wtedy zmiana CHECK w migracji, bez zmiany typu kolumny.
+    Tę migrację trzeba napisać ręcznie: ``alembic check`` i ``--autogenerate``
+    nie wykrywają zmian w CHECK.
     ``name`` to nazwa ograniczenia (pełna nazwa: ck_<tabela>_<name>).
     """
     return sa.Enum(
@@ -58,7 +63,7 @@ def enum_column(enum: type[StrEnum], name: str) -> sa.Enum:
         name=name,
         native_enum=False,
         create_constraint=True,
-        length=max(len(v) for v in enum),
+        length=ENUM_LENGTH,
         values_callable=lambda e: [m.value for m in e],
         validate_strings=True,
     )
