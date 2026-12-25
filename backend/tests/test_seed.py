@@ -1,7 +1,13 @@
 from sqlalchemy import func, select
 
 from app.models import Category, PickupPoint, Role, Setting, User
-from app.seed import CATEGORIES, DEMO_PASSWORD, DEMO_USERS, seed_basic
+from app.seed import (
+    CATEGORIES,
+    DEMO_PASSWORD,
+    DEMO_USERS,
+    PICKUP_POINTS,
+    seed_basic,
+)
 from app.services.passwords import verify_password
 
 
@@ -47,6 +53,41 @@ def test_seed_can_run_again_without_duplicates(db_session):
     assert count(db_session, User) == len(DEMO_USERS)
     db_session.refresh(admin)
     assert admin.password_hash == "zmienione w aplikacji"
+
+
+def test_seed_does_not_undo_admin_changes(db_session):
+    seed_basic(db_session)
+    phones = db_session.scalar(select(Category).where(Category.name == "Telefony"))
+    phones.name = "Smartfony"
+    db_session.delete(
+        db_session.scalar(select(Category).where(Category.name == "Parasole"))
+    )
+    point = db_session.scalar(select(PickupPoint).where(PickupPoint.building == "D1"))
+    point.name = "Portiernia główna"
+    student = db_session.scalar(
+        select(User).where(User.email == "student3@znalezione.local")
+    )
+    db_session.delete(student)
+    db_session.get(Setting, "max_active_claims").value = 5
+    db_session.commit()
+
+    result = seed_basic(db_session)
+
+    assert result.created == {}
+    names = set(db_session.scalars(select(Category.name)))
+    assert "Smartfony" in names
+    assert not names & {"Telefony", "Parasole"}
+    assert count(db_session, PickupPoint) == len(PICKUP_POINTS)
+    assert count(db_session, User) == len(DEMO_USERS) - 1
+    assert db_session.get(Setting, "max_active_claims").value == 5
+
+
+def test_seed_adds_missing_setting(db_session):
+    seed_basic(db_session)
+    db_session.delete(db_session.get(Setting, "photo_retention_days"))
+    db_session.commit()
+
+    assert seed_basic(db_session).created == {"ustawienia": 1}
 
 
 def test_seed_cli_command(app, db_session):

@@ -1,8 +1,9 @@
 """Seed podstawowy: słowniki, ustawienia i konta demo (T06).
 
 Uruchomienie: ``flask --app wsgi seed`` (w Dockerze robi to entrypoint).
-Seed można puszczać wiele razy: dodaje tylko to, czego brakuje, i nie zmienia
-rekordów już istniejących (np. hasła zmienionego w aplikacji).
+Seed można puszczać wiele razy: punkty odbioru, kategorie i konta dodaje tylko
+do pustej tabeli, więc nie cofa zmian administratora (zmienionych nazw,
+usuniętych pozycji). Z ustawień dodaje tylko brakujące klucze.
 Duży seed z setkami przedmiotów, zgłoszeń i roszczeń dochodzi w T28.
 """
 
@@ -13,7 +14,7 @@ from flask import Flask
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import get_session
+from app.db import Base, get_session
 from app.models import Category, PickupPoint, Role, Setting, User
 from app.services.passwords import hash_password
 
@@ -230,23 +231,25 @@ class SeedResult:
         return f"Seed: dodano {parts}."
 
 
+def _is_empty(session: Session, model: type[Base]) -> bool:
+    return session.scalar(select(model).limit(1)) is None
+
+
 def seed_basic(session: Session) -> SeedResult:
     result = SeedResult()
 
-    points = {p.name: p for p in session.scalars(select(PickupPoint))}
-    for data in PICKUP_POINTS:
-        if data["name"] not in points:
-            point = PickupPoint(**data)
-            session.add(point)
-            points[point.name] = point
+    if _is_empty(session, PickupPoint):
+        for data in PICKUP_POINTS:
+            session.add(PickupPoint(**data))
             result.add("punkty odbioru")
 
-    existing = set(session.scalars(select(Category.name)))
-    for data in CATEGORIES:
-        if data["name"] not in existing:
+    if _is_empty(session, Category):
+        for data in CATEGORIES:
             session.add(Category(**data))
             result.add("kategorie")
 
+    # Klucze ustawień są stałe (admin zmienia tylko wartości), więc brakujący
+    # klucz to nowe ustawienie z kolejnej wersji aplikacji.
     existing = set(session.scalars(select(Setting.key)))
     for key, value in SETTINGS.items():
         if key not in existing:
@@ -255,22 +258,20 @@ def seed_basic(session: Session) -> SeedResult:
 
     session.flush()
 
-    existing = set(session.scalars(select(User.email)))
-    for data in DEMO_USERS:
-        if data["email"] in existing:
-            continue
-        point = points.get(data.get("pickup_point", ""))
-        session.add(
-            User(
-                email=data["email"],
-                first_name=data["first_name"],
-                last_name=data["last_name"],
-                role=data["role"],
-                password_hash=hash_password(DEMO_PASSWORD),
-                pickup_point_id=point.id if point else None,
+    if _is_empty(session, User):
+        points = {p.name: p.id for p in session.scalars(select(PickupPoint))}
+        for data in DEMO_USERS:
+            session.add(
+                User(
+                    email=data["email"],
+                    first_name=data["first_name"],
+                    last_name=data["last_name"],
+                    role=data["role"],
+                    password_hash=hash_password(DEMO_PASSWORD),
+                    pickup_point_id=points.get(data.get("pickup_point")),
+                )
             )
-        )
-        result.add("konta demo")
+            result.add("konta demo")
 
     session.commit()
     return result
@@ -279,5 +280,5 @@ def seed_basic(session: Session) -> SeedResult:
 def register_cli(app: Flask) -> None:
     @app.cli.command("seed")
     def seed_command() -> None:
-        """Dodaje słowniki, ustawienia i konta demo (bez duplikatów)."""
+        """Wypełnia puste słowniki, ustawienia i konta demo."""
         click.echo(seed_basic(get_session()).summary())
