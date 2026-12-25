@@ -80,20 +80,20 @@ Reguły roszczeń:
 
 | Tabela | Najważniejsze kolumny |
 | --- | --- |
-| `users` | id, email, password_hash, first_name, last_name, role (`user`/`staff`/`admin`), is_active, totp_secret, totp_enabled, pickup_point_id (dla pracownika, **[do ustalenia]**), avatar_path, theme_pref, created_at |
+| `users` | id, email, password_hash, first_name, last_name, role (`user`/`staff`/`admin`), is_active, totp_secret, totp_enabled, pickup_point_id (dla pracownika), avatar_path, theme_pref, created_at |
 | `token_blocklist` | jti, user_id, revoked_at, expires_at |
 | `password_reset_tokens` | id, user_id, token_hash, expires_at, used_at |
 | `pickup_points` | id, name, building, opening_hours, is_active |
 | `categories` | id, name, question_templates (jsonb), is_active |
-| `found_items` | id, inventory_no, category_id, pickup_point_id, public_title, public_description, found_at, found_building, status, registered_by, transfer_deadline, search_tsv (kolumna generowana), embedding (opcjonalnie) |
+| `found_items` | id, inventory_no, category_id, pickup_point_id, public_title, public_description, found_at, found_building, status, registered_by, transfer_deadline, search_tsv (kolumna generowana), embedding (opcjonalnie), created_at, updated_at |
 | `item_secrets` | item_id, color, brand, model, distinctive_marks, tags (text[]), extracted_raw (jsonb) |
-| `item_photos` | id, item_id, path, width, height, uploaded_by |
-| `control_questions` | id, item_id, question, expected_answer, accepted_variants, source (`llm`/`template`/`manual`), approved |
-| `lost_reports` | id, user_id, title, description, category_id, lost_from, lost_to, building, photo_path, status, edits_today, embedding |
+| `item_photos` | id, item_id, path, width, height, uploaded_by, created_at |
+| `control_questions` | id, item_id, question, expected_answer, accepted_variants, source (`llm`/`template`/`manual`), approved, created_at |
+| `lost_reports` | id, user_id, title, description, category_id, lost_from, lost_to, building, photo_path, status, edits_today, edits_date (dzień, którego dotyczy licznik), embedding, created_at, updated_at |
 | `match_suggestions` | report_id, item_id, score, created_at, dismissed |
-| `claims` | id, item_id, user_id, attempt_no (1–2), status (`submitted`/`superseded`/`rejected`/`accepted`/`withdrawn`/`closed`), submitted_at, reviewed_by, reviewed_at, internal_note. UNIQUE(item_id, user_id, attempt_no) |
+| `claims` | id, item_id, user_id, attempt_no (1–2), status (`submitted`/`superseded`/`rejected`/`accepted`/`withdrawn`/`closed`), submitted_at, reviewed_by, reviewed_at, internal_note. UNIQUE(item_id, user_id, attempt_no); najwyżej jedno `accepted` na przedmiot |
 | `claim_answers` | claim_id, question_id, answer_text, auto_score |
-| `handovers` | id, item_id, type (`owner`/`starosta`), claim_id (dla `owner`), handled_by, handled_at, id_document_checked (bool), notes |
+| `handovers` | id, item_id, type (`owner`/`starosta`), claim_id (dla `owner`, roszczenie do tego samego przedmiotu), handled_by, handled_at, id_document_checked (bool), notes |
 | `audit_log` | id, actor_id, action, entity, entity_id, at, details (jsonb) |
 | `settings` | key, value (retencja zdjęć, limity, wagi dopasowania) |
 
